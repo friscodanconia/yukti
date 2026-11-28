@@ -104,7 +104,7 @@ export function validateWorkerCode(code: string): ValidationResult {
  */
 export function sanitizeCode(code: string): string {
   // Remove <script src="..."> tags pointing to external URLs (including non-empty bodies like fallback comments)
-  return code.replace(/<script\s+[^>]*src\s*=\s*["'][^"']*["'][^>]*>[\s\S]*?<\/script>/gi, "<!-- CDN script removed by sanitizer -->");
+  return code.replace(/<script\s+[^>]*src\s*=\s*["'][^"']*["'][^>]*>[\s\S]*?<\/script>/gi, "");
 }
 
 /**

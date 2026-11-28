@@ -91,7 +91,14 @@ function escapeHtml(s: string): string {
 function injectHeroImage(html: string, imageDataUri: string): string {
   if (!imageDataUri.startsWith("data:image/")) return html;
   const heroHtml = `<div style="margin:-2.5rem -1.75rem 1.5rem;text-align:center"><img src="${imageDataUri}" alt="" style="width:100%;max-height:280px;object-fit:cover;border-radius:0 0 20px 20px;box-shadow:0 4px 24px rgba(0,0,0,0.08)"></div>`;
-  return html.replace(/<body([^>]*)>/i, `<body$1>${heroHtml}`);
+  // Search for <body> after </head> to avoid matching a literal "<body>" inside a
+  // <head> <script> string (same class of bug fixed in injectBaseCSS for </body>).
+  const headEnd = html.indexOf("</head>");
+  const searchFrom = headEnd !== -1 ? headEnd : 0;
+  const bodyTagMatch = /<body([^>]*)>/i.exec(html.slice(searchFrom));
+  if (!bodyTagMatch) return html + heroHtml;
+  const insertAt = searchFrom + bodyTagMatch.index + bodyTagMatch[0].length;
+  return html.slice(0, insertAt) + heroHtml + html.slice(insertAt);
 }
 
 // ── Structured metadata extraction ─────────────────────────
@@ -119,9 +126,11 @@ function extractToolMeta(html: string): ToolMeta | null {
 }
 
 // ── Cookie helpers ─────────────────────────────────────────
+const YUKTI_UID_COOKIE_RE = /(?:^|;\s*)yukti-uid=([^;]*)/;
 function getCookie(request: Request, name: string): string | null {
   const cookies = request.headers.get("Cookie") || "";
-  const match = cookies.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`))
+  const re = name === "yukti-uid" ? YUKTI_UID_COOKIE_RE : new RegExp(`(?:^|;\\s*)${name}=([^;]*)`);
+  const match = cookies.match(re);
   return match ? match[1] : null;
 }
 
