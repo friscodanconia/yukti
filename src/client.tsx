@@ -459,6 +459,10 @@ function App() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    // generate()'s finally block skips setLoading(false) when aborted — clear it here
+    // so the spinner doesn't get stuck if a generation was in progress.
+    setLoading(false);
+    setStreamStage(null);
     setRefining(true);
     setError(null);
     setCopied(false);

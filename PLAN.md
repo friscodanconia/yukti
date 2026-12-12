@@ -224,6 +224,10 @@
 
 - [x] `injectHeroImage` uses first-match `String.replace()` for `<body>` opening tag (server.ts:94): same class of bug as the P0 `injectBaseCSS` fix — LLM-generated tools occasionally place `<body>` inside a `<head>` `<script>` string (e.g., iframe helper functions), which causes `replace()` to inject the hero image div into the middle of a JS string literal rather than after the real `<body>` tag. Fixed: search for `<body>` only after `</head>` using `indexOf("</head>")` + `RegExp.exec()` on the substring, then splice at the correct position — matching the pattern used in `injectBaseCSS`. Also: `sanitizeCode` replacement string was an HTML comment (`<!-- CDN script removed -->`) rather than empty string — the comment is benign inside a template literal but replacing with `""` is cleaner. And `getCookie` was reconstructing a `RegExp` object on every request; hoisted a module-level `YUKTI_UID_COOKIE_RE` constant to avoid repeated compilation.
 
+## P2: Recurring bugs (continued 17)
+
+- [x] `handleRefine` leaves `loading = true` when it aborts an in-flight `generate()` (client.tsx:456): `generate()`'s `finally` block guards `setLoading(false)` with `if (!controller.signal.aborted)` to avoid clobbering a newer request. When `handleRefine` aborts `generate()`'s controller and takes over, `generate()` correctly skips `setLoading(false)` — but `handleRefine` never called `setLoading(false)` or `setLoading(true)`, so `loading` stays `true` with no path to clear it. The UI shows an infinite spinner the user cannot escape. Fixed: added `setLoading(false); setStreamStage(null);` at the start of `handleRefine` after aborting the previous controller, matching the pattern used by `resetToHome()`.
+
 ## Status
 
-All tasks are complete as of 2026-11-28. No unchecked items remain. Add new tasks here when new bugs or improvements are identified.
+All tasks are complete as of 2026-12-12. No unchecked items remain. Add new tasks here when new bugs or improvements are identified.
